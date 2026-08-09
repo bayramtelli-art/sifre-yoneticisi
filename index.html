@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2c7be5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Şifre Yöneticisi</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --blue: #2c7be5;
+    --purple: #6c5ce7;
+    --green: #16a34a;
+    --red: #dc2626;
+    --teal: #0ea5a5;
+    --bg: #f4f6f8;
+    --border: #d7dee5;
+    --text: #223;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  input { font-family: inherit; }
+
+  /* ---------- Giriş ekranı ---------- */
+  #loginScreen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; padding: 24px;
+  }
+  .login-card {
+    background: white; border-radius: 16px; padding: 32px 24px; width: 100%; max-width: 340px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.08); text-align: center;
+  }
+  .login-card h1 { font-size: 20px; color: #2c3e50; margin: 0 0 24px; }
+  .login-card input {
+    width: 100%; padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 16px;
+  }
+  .login-card button.primary {
+    width: 100%; padding: 13px; background: var(--blue); color: white; border-radius: 8px;
+    font-size: 16px; font-weight: 600; margin-top: 8px;
+  }
+  .login-hint { font-size: 12px; color: #888; margin-top: 14px; }
+
+  /* ---------- Ana ekran ---------- */
+  #mainScreen { display: none; }
+  header.topbar {
+    background: white; padding: 12px 14px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 20;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  header.topbar h1 { font-size: 18px; margin: 0; color: #2c3e50; }
+  #menuBtn {
+    background: none; font-size: 22px; padding: 4px 8px; color: #2c3e50;
+  }
+
+  .toolbar {
+    display: none; flex-wrap: wrap; gap: 8px; padding: 10px 14px; background: white;
+    border-bottom: 1px solid var(--border);
+  }
+  .toolbar.open { display: flex; }
+  .toolbar button {
+    flex: 1 1 auto; min-width: 90px; padding: 10px 8px; border-radius: 8px;
+    color: white; font-size: 13px; font-weight: 600;
+  }
+  .btn-add { background: var(--blue); }
+  .btn-addgroup { background: var(--teal); }
+  .btn-group { background: var(--purple); }
+  .btn-print { background: var(--green); }
+  .btn-exit { background: var(--red); }
+  .btn-settings { background: #64748b; }
+
+  #accountsList { padding: 10px; padding-bottom: 90px; }
+
+  .group-header {
+    background: var(--purple); color: white; border-radius: 10px; padding: 10px 12px;
+    margin: 14px 0 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .group-header input {
+    flex: 1; background: transparent; border: none; color: white; font-weight: 700;
+    font-size: 15px; padding: 4px;
+  }
+  .group-header input:focus { outline: 1px solid rgba(255,255,255,.6); border-radius: 4px; }
+  .group-header .icon-btn { background: rgba(255,255,255,.18); color: white; }
+
+  .account-card {
+    background: white; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .account-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .account-card-top input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }
+  .account-name-input {
+    flex: 1; font-size: 16px; font-weight: 700; border: none; background: transparent;
+    padding: 6px 4px; border-bottom: 2px solid transparent; min-width: 0;
+  }
+  .account-name-input:focus { border-bottom-color: var(--blue); outline: none; }
+
+  .field-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; position: relative; }
+  .field-label { font-size: 11px; color: #888; width: 62px; flex-shrink: 0; }
+  .field-row input[type=text], .field-row input[type=password] {
+    flex: 1; border: 1px solid var(--border); border-radius: 6px; padding: 8px 9px;
+    font-size: 14px; min-width: 0;
+  }
+  .note-dot {
+    position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
+    background: #e02424; display: none; border: 1.5px solid white;
+  }
+  .note-dot.show { display: block; }
+  .field-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+
+  .icon-btn {
+    background: #eef2f6; color: #33475b; border-radius: 6px; padding: 8px 9px;
+    font-size: 14px; flex-shrink: 0; line-height: 1;
+  }
+  .icon-btn.danger { background: #fde2e2; color: var(--red); }
+  .icon-btn.gen { background: #dbeafe; color: var(--blue); }
+
+  .card-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .card-actions button {
+    flex: 1 1 auto; padding: 8px 6px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  }
+  .ca-gen { background: var(--blue); color: white; }
+  .ca-copy { background: #f1f5f9; color: #334155; }
+  .ca-up, .ca-down { background: #f1f5f9; color: #334155; max-width: 44px; flex: 0 0 44px; }
+  .ca-del { background: #fde2e2; color: var(--red); max-width: 60px; flex: 0 0 60px; }
+
+  #emptyState { text-align: center; padding: 60px 20px; color: #94a3b8; }
+  #emptyState .big { font-size: 40px; margin-bottom: 10px; }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    z-index: 100; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet {
+    background: white; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0;
+    padding: 20px; max-height: 88vh; overflow-y: auto;
+    animation: slideUp .18s ease-out;
+  }
+  @media (min-width: 560px) {
+    .modal-overlay { align-items: center; }
+    .modal-sheet { border-radius: 16px; }
+  }
+  @keyframes slideUp { from { transform: translateY(24px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+  .modal-sheet h2 { margin: 0 0 16px; font-size: 17px; color: #2c3e50; }
+  .modal-sheet label { font-size: 13px; color: #555; display: block; margin: 12px 0 4px; }
+  .modal-sheet input[type=text], .modal-sheet input[type=password], .modal-sheet input[type=number] {
+    width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px;
+  }
+  .modal-sheet textarea {
+    width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 15px; min-height: 80px; font-family: inherit; resize: vertical;
+  }
+  .modal-btn-row { display: flex; gap: 8px; margin-top: 20px; }
+  .modal-btn-row button { flex: 1; padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 600; }
+  .btn-cancel { background: #f1f5f9; color: #334155; }
+  .btn-confirm { background: var(--blue); color: white; }
+  .btn-confirm.danger { background: var(--red); }
+  .group-pick-item {
+    padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px; font-size: 15px;
+  }
+  .group-pick-item input { width: 18px; height: 18px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #1f2937; color: white; padding: 10px 18px; border-radius: 20px;
+    font-size: 13px; z-index: 200; opacity: 0; transition: opacity .2s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ==================== GİRİŞ EKRANI ==================== -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>🔒 Şifre Yöneticisi</h1>
+    <input type="text" id="loginUsername" placeholder="Kullanıcı Adı" autocomplete="username">
+    <input type="password" id="loginPassword" placeholder="Şifre" autocomplete="current-password">
+    <button class="primary" id="loginBtn">Giriş Yap</button>
+    <div class="login-hint">Varsayılan: admin / admin</div>
+  </div>
+</div>
+
+<!-- ==================== ANA EKRAN ==================== -->
+<div id="mainScreen">
+  <header class="topbar">
+    <h1>Hesaplarım</h1>
+    <button id="menuBtn">☰</button>
+  </header>
+
+  <div class="toolbar" id="toolbar">
+    <button class="btn-add" id="btnAddAccount">+ Hesap Ekle</button>
+    <button class="btn-addgroup" id="btnAddToGroup">Gruba Ekle</button>
+    <button class="btn-group" id="btnCreateGroup">Grup Oluştur</button>
+    <button class="btn-print" id="btnPrint">🖨 Yazdır</button>
+    <button class="btn-addgroup" id="btnImportExport">📂 Aktar</button>
+    <button class="btn-settings" id="btnSettings">⚙ Ayarlar</button>
+    <button class="btn-exit" id="btnExit">⏻ Çıkış</button>
+  </div>
+
+  <div id="accountsList"></div>
+
+  <div id="emptyState" style="display:none;">
+    <div class="big">🔑</div>
+    <div>Henüz hesap eklemediniz.</div>
+    <div style="font-size:13px; margin-top:4px;">Yukarıdaki menüden "+ Hesap Ekle" ile başlayın.</div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: Hesap Ekle ==================== -->
+<div class="modal-overlay" id="modalAddAccount">
+  <div class="modal-sheet">
+    <h2>Hesap Ekle</h2>
+    <label>Hesap Adı (ör. Facebook)</label>
+    <input type="text" id="addName">
+    <label>Kullanıcı Adı</label>
+    <input type="text" id="addUsername">
+    <label>Şifre (mevcut şifrenizi girebilir, ya da boş bırakıp sonra oluşturabilirsiniz)</label>
+    <input type="text" id="addPassword">
+    <div class="modal-btn-row">
+      <button class="btn-cancel" data-close="modalAddAccount">İptal</button>
+      <button class="btn-confirm" id="confirmAddAccount">Ekle</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: Şifre Uzunluğu ==================== -->
+<div class="modal-overlay" id="modalGenLength">
+  <div class="modal-sheet">
+    <h2>Şifre Uzunluğu</h2>
+    <label>Kaç karakterlik bir şifre istiyorsunuz? (4-64)</label>
+    <input type="number" id="genLengthInput" min="4" max="64" value="12">
+    <div class="modal-btn-row">
+      <button class="btn-cancel" data-close="modalGenLength">İptal</button>
+      <button class="btn-confirm" id="confirmGenLength">Oluştur</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: Grup Oluştur ==================== -->
+<div class="modal-overlay" id="modalCreateGroup">
+  <div class="modal-sheet">
+    <h2>Grup Oluştur</h2>
+    <label>Grup adı (ör. Facebook Hesaplarım)</label>
+    <input type="text" id="createGroupName">
+    <div class="modal-btn-row">
+      <button class="btn-cancel" data-close="modalCreateGroup">İptal</button>
+      <button class="btn-confirm" id="confirmCreateGroup">Oluştur</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: Gruba Ekle (grup seç) ==================== -->
+<div class="modal-overlay" id="modalPickGroup">
+  <div class="modal-sheet">
+    <h2>Hangi gruba eklemek istiyorsunuz?</h2>
+    <div id="groupPickList"></div>
+    <div class="modal-btn-row">
+      <button class="btn-cancel" data-close="modalPickGroup">İptal</button>
+      <button class="btn-confirm" id="confirmPickGroup">Seç</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: Not ==================== -->
+<div class="modal-overlay" id="modalNote">
+  <div class="modal-sheet">
+    <h2 id="noteModalTitle">Not</h2>
+    <textarea id="noteText" placeholder="Not girin..."></textarea>
+    <div class="modal-btn-row">
+      <button class="btn-cancel danger" id="deleteNoteBtn">Notu Sil</button>
+      <button class="btn-confirm" id="confirmNote">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: Ayarlar ==================== -->
+<div class="modal-overlay" id="modalSettings">
+  <div class="modal-sheet">
+    <h2>Kullanıcı Adı / Şifre Değiştir</h2>
+    <label>Mevcut Şifre</label>
+    <input type="password" id="settingsCurrentPw">
+    <label>Yeni Kullanıcı Adı</label>
+    <input type="text" id="settingsNewUser">
+    <label>Yeni Şifre</label>
+    <input type="password" id="settingsNewPw">
+    <label>Yeni Şifre (Tekrar)</label>
+    <input type="password" id="settingsNewPw2">
+    <div class="modal-btn-row">
+      <button class="btn-cancel" data-close="modalSettings">İptal</button>
+      <button class="btn-confirm" id="confirmSettings">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: İçe / Dışa Aktar ==================== -->
+<div class="modal-overlay" id="modalImportExport">
+  <div class="modal-sheet">
+    <h2>Verileri Aktar</h2>
+
+    <label style="margin-top:0;">Bilgisayardaki accounts.json dosyasını yükle</label>
+    <input type="file" id="importAccountsFile" accept=".json,application/json"
+           style="width:100%; padding:10px 0; font-size:14px;">
+
+    <label>Bilgisayardaki credentials.json dosyasını yükle (isteğe bağlı)</label>
+    <input type="file" id="importCredsFile" accept=".json,application/json"
+           style="width:100%; padding:10px 0; font-size:14px;">
+
+    <div style="font-size:12px; color:#888; margin-top:10px;">
+      Yükleme, telefondaki mevcut hesapların üzerine yazar. Aşağıdan önce
+      yedek de alabilirsiniz.
+    </div>
+
+    <div class="modal-btn-row">
+      <button class="btn-cancel" id="exportAccountsBtn">📥 Hesapları İndir</button>
+      <button class="btn-cancel" id="exportCredsBtn">📥 Giriş Bilgilerini İndir</button>
+    </div>
+    <div class="modal-btn-row">
+      <button class="btn-cancel" data-close="modalImportExport">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========================================================================
+   VERİ KATMANI
+   ======================================================================== */
+const STORAGE_ITEMS = "sifreYoneticisi_items";
+const STORAGE_CREDS = "sifreYoneticisi_creds";
+
+async function sha256(text) {
+  const enc = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest("SHA-256", enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function loadItems() {
+  try {
+    const raw = localStorage.getItem(STORAGE_ITEMS);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+function saveItems(items) {
+  localStorage.setItem(STORAGE_ITEMS, JSON.stringify(items));
+}
+async function loadCreds() {
+  try {
+    const raw = localStorage.getItem(STORAGE_CREDS);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  const defaultCreds = { username: "admin", passwordHash: await sha256("admin") };
+  localStorage.setItem(STORAGE_CREDS, JSON.stringify(defaultCreds));
+  return defaultCreds;
+}
+function saveCreds(creds) {
+  localStorage.setItem(STORAGE_CREDS, JSON.stringify(creds));
+}
+
+function genPassword(length) {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%^&*()-_=+[]{}";
+  const all = upper + lower + digits + symbols;
+  let pwd;
+  do {
+    const arr = new Uint32Array(length);
+    crypto.getRandomValues(arr);
+    pwd = Array.from(arr, n => all[n % all.length]).join("");
+  } while (
+    !/[a-z]/.test(pwd) || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd) ||
+    !/[!@#$%^&*()\-_=+\[\]{}]/.test(pwd)
+  );
+  return pwd;
+}
+
+/* ========================================================================
+   UYGULAMA DURUMU
+   ======================================================================== */
+let items = [];
+let nextId = 1;
+let checkedIds = new Set();
+let genTargetId = null;
+let noteTarget = null; // {itemId, field}
+
+function ensureIds() {
+  let maxId = 0;
+  items.forEach(it => { if (it.id > maxId) maxId = it.id; });
+  nextId = maxId + 1;
+}
+
+/* ========================================================================
+   GİRİŞ
+   ======================================================================== */
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  const u = document.getElementById("loginUsername").value.trim();
+  const p = document.getElementById("loginPassword").value;
+  const creds = await loadCreds();
+  const hash = await sha256(p);
+  if (u === creds.username && hash === creds.passwordHash) {
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("mainScreen").style.display = "block";
+    items = loadItems();
+    ensureIds();
+    render();
+  } else {
+    showToast("Kullanıcı adı veya şifre hatalı.");
+    document.getElementById("loginPassword").value = "";
+  }
+});
+document.getElementById("loginPassword").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("loginBtn").click();
+});
+
+document.getElementById("btnExit").addEventListener("click", () => {
+  if (confirm("Çıkış yapmak istediğinize emin misiniz?")) {
+    document.getElementById("mainScreen").style.display = "none";
+    document.getElementById("loginScreen").style.display = "flex";
+    document.getElementById("loginUsername").value = "";
+    document.getElementById("loginPassword").value = "";
+    document.getElementById("toolbar").classList.remove("open");
+  }
+});
+
+/* ========================================================================
+   MENÜ / TOOLBAR
+   ======================================================================== */
+document.getElementById("menuBtn").addEventListener("click", () => {
+  document.getElementById("toolbar").classList.toggle("open");
+});
+
+/* ========================================================================
+   MODAL YARDIMCI
+   ======================================================================== */
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(btn => {
+  btn.addEventListener("click", () => closeModal(btn.dataset.close));
+});
+document.querySelectorAll(".modal-overlay").forEach(ov => {
+  ov.addEventListener("click", e => { if (e.target === ov) ov.classList.remove("open"); });
+});
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* ========================================================================
+   RENDER
+   ======================================================================== */
+function render() {
+  const list = document.getElementById("accountsList");
+  list.innerHTML = "";
+  const empty = document.getElementById("emptyState");
+  empty.style.display = items.length === 0 ? "block" : "none";
+
+  items.forEach(item => {
+    if (item.type === "group") list.appendChild(renderGroup(item));
+    else list.appendChild(renderAccount(item));
+  });
+}
+
+function renderGroup(item) {
+  const el = document.createElement("div");
+  el.className = "group-header";
+
+  const input = document.createElement("input");
+  input.value = item.name;
+  input.addEventListener("change", () => {
+    item.name = input.value;
+    saveItems(items);
+  });
+  el.appendChild(input);
+
+  el.appendChild(iconBtn("▲", () => moveItem(item.id, -1)));
+  el.appendChild(iconBtn("▼", () => moveItem(item.id, 1)));
+  el.appendChild(iconBtn("🗑", () => {
+    if (confirm("Grup başlığını silmek istiyor musunuz? (Hesaplar silinmez)")) {
+      items = items.filter(it => it.id !== item.id);
+      saveItems(items); render();
+    }
+  }));
+  return el;
+}
+
+function iconBtn(label, onClick) {
+  const b = document.createElement("button");
+  b.className = "icon-btn";
+  b.textContent = label;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function renderAccount(item) {
+  if (!item.notes) item.notes = {};
+  const card = document.createElement("div");
+  card.className = "account-card";
+
+  // üst satır: checkbox + isim
+  const top = document.createElement("div");
+  top.className = "account-card-top";
+
+  const chk = document.createElement("input");
+  chk.type = "checkbox";
+  chk.checked = checkedIds.has(item.id);
+  chk.addEventListener("change", () => {
+    if (chk.checked) checkedIds.add(item.id); else checkedIds.delete(item.id);
+  });
+  top.appendChild(chk);
+
+  const nameInput = document.createElement("input");
+  nameInput.className = "account-name-input";
+  nameInput.value = item.name;
+  nameInput.placeholder = "Hesap adı";
+  nameInput.addEventListener("change", () => { item.name = nameInput.value; saveItems(items); });
+  nameInput.addEventListener("contextmenu", e => { e.preventDefault(); openNoteModal(item, "name", "Hesap Adı"); });
+  attachLongPress(nameInput, () => openNoteModal(item, "name", "Hesap Adı"));
+  top.appendChild(nameInput);
+
+  if (item.notes.name) top.appendChild(noteDotStandalone());
+
+  card.appendChild(top);
+
+  // kullanıcı adı
+  card.appendChild(fieldRow("Kullanıcı", item, "username", "text", false));
+  // şifre
+  card.appendChild(fieldRow("Şifre", item, "password", "password", true));
+
+  // alt aksiyon butonları
+  const actions = document.createElement("div");
+  actions.className = "card-actions";
+
+  const genBtn = document.createElement("button");
+  genBtn.className = "ca-gen";
+  genBtn.textContent = "🔑 Oluştur";
+  genBtn.addEventListener("click", () => {
+    genTargetId = item.id;
+    document.getElementById("genLengthInput").value = 12;
+    openModal("modalGenLength");
+  });
+  actions.appendChild(genBtn);
+
+  const copyBtn = document.createElement("button");
+  copyBtn.className = "ca-copy";
+  copyBtn.textContent = "📋 Kopyala";
+  copyBtn.addEventListener("click", () => copyPassword(item));
+  actions.appendChild(copyBtn);
+
+  const upBtn = document.createElement("button");
+  upBtn.className = "ca-up"; upBtn.textContent = "▲";
+  upBtn.addEventListener("click", () => moveItem(item.id, -1));
+  actions.appendChild(upBtn);
+
+  const downBtn = document.createElement("button");
+  downBtn.className = "ca-down"; downBtn.textContent = "▼";
+  downBtn.addEventListener("click", () => moveItem(item.id, 1));
+  actions.appendChild(downBtn);
+
+  const delBtn = document.createElement("button");
+  delBtn.className = "ca-del"; delBtn.textContent = "🗑 Sil";
+  delBtn.addEventListener("click", () => {
+    if (confirm("Bu hesabı silmek istediğinize emin misiniz?")) {
+      items = items.filter(it => it.id !== item.id);
+      checkedIds.delete(item.id);
+      saveItems(items); render();
+    }
+  });
+  actions.appendChild(delBtn);
+
+  card.appendChild(actions);
+  return card;
+}
+
+function noteDotStandalone() {
+  const d = document.createElement("span");
+  d.style.cssText = "width:8px;height:8px;border-radius:50%;background:#e02424;flex-shrink:0;";
+  return d;
+}
+
+function fieldRow(label, item, field, inputType, isPassword) {
+  const row = document.createElement("div");
+  row.className = "field-row";
+
+  const lab = document.createElement("div");
+  lab.className = "field-label";
+  lab.textContent = label + ":";
+  row.appendChild(lab);
+
+  const wrap = document.createElement("div");
+  wrap.className = "field-wrap";
+
+  const input = document.createElement("input");
+  input.type = isPassword ? "password" : "text";
+  input.value = item[field] || "";
+  input.addEventListener("change", () => { item[field] = input.value; saveItems(items); });
+  input.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    openNoteModal(item, field, label);
+  });
+  attachLongPress(input, () => openNoteModal(item, field, label));
+  wrap.appendChild(input);
+
+  if (item.notes && item.notes[field]) {
+    const dot = document.createElement("span");
+    dot.className = "note-dot show";
+    wrap.appendChild(dot);
+  }
+
+  row.appendChild(wrap);
+
+  if (isPassword) {
+    const toggleBtn = iconBtn("👁", () => {
+      input.type = input.type === "password" ? "text" : "password";
+      toggleBtn.textContent = input.type === "password" ? "👁" : "🙈";
+    });
+    row.appendChild(toggleBtn);
+  }
+
+  const noteBtn = iconBtn("📝", () => openNoteModal(item, field, label));
+  row.appendChild(noteBtn);
+
+  return row;
+}
+
+// Mobilde sağ tık olmadığı için basılı tutma (long press) ile de not açılabilsin
+function attachLongPress(el, callback) {
+  let timer = null;
+  el.addEventListener("touchstart", () => {
+    timer = setTimeout(callback, 550);
+  }, { passive: true });
+  el.addEventListener("touchend", () => clearTimeout(timer));
+  el.addEventListener("touchmove", () => clearTimeout(timer));
+}
+
+/* ========================================================================
+   ŞİFRE KOPYALAMA
+   ======================================================================== */
+async function copyPassword(item) {
+  if (!item.password) { showToast("Kopyalanacak bir şifre yok."); return; }
+  try {
+    await navigator.clipboard.writeText(item.password);
+    showToast("Şifre panoya kopyalandı ✓");
+    setTimeout(async () => {
+      try {
+        const cur = await navigator.clipboard.readText();
+        if (cur === item.password) await navigator.clipboard.writeText("");
+      } catch (e) {}
+    }, 30000);
+  } catch (e) {
+    showToast("Kopyalama desteklenmiyor, elle seçip kopyalayın.");
+  }
+}
+
+/* ========================================================================
+   SIRALAMA
+   ======================================================================== */
+function moveItem(id, direction) {
+  const idx = items.findIndex(it => it.id === id);
+  if (idx === -1) return;
+  const newIdx = idx + direction;
+  if (newIdx < 0 || newIdx >= items.length) return;
+  [items[idx], items[newIdx]] = [items[newIdx], items[idx]];
+  saveItems(items); render();
+}
+
+/* ========================================================================
+   HESAP EKLE
+   ======================================================================== */
+document.getElementById("btnAddAccount").addEventListener("click", () => {
+  document.getElementById("addName").value = "";
+  document.getElementById("addUsername").value = "";
+  document.getElementById("addPassword").value = "";
+  openModal("modalAddAccount");
+});
+document.getElementById("confirmAddAccount").addEventListener("click", () => {
+  const name = document.getElementById("addName").value.trim();
+  const username = document.getElementById("addUsername").value.trim();
+  const password = document.getElementById("addPassword").value;
+  if (!name) { showToast("Lütfen bir hesap adı girin."); return; }
+  items.push({ id: nextId++, type: "account", name, username, password, notes: {} });
+  saveItems(items); render();
+  closeModal("modalAddAccount");
+});
+
+/* ========================================================================
+   ŞİFRE OLUŞTUR (UZUNLUK SOR)
+   ======================================================================== */
+document.getElementById("confirmGenLength").addEventListener("click", () => {
+  let len = parseInt(document.getElementById("genLengthInput").value, 10);
+  if (isNaN(len) || len < 4) len = 4;
+  if (len > 64) len = 64;
+  const item = items.find(it => it.id === genTargetId);
+  if (item) {
+    item.password = genPassword(len);
+    saveItems(items); render();
+  }
+  closeModal("modalGenLength");
+});
+
+/* ========================================================================
+   GRUP OLUŞTUR
+   ======================================================================== */
+document.getElementById("btnCreateGroup").addEventListener("click", () => {
+  if (checkedIds.size === 0) { showToast("Önce hesap seçin (kutucuklar)."); return; }
+  document.getElementById("createGroupName").value = "";
+  openModal("modalCreateGroup");
+});
+document.getElementById("confirmCreateGroup").addEventListener("click", () => {
+  const name = document.getElementById("createGroupName").value.trim();
+  if (!name) { showToast("Lütfen bir grup adı girin."); return; }
+  const selected = items.filter(it => checkedIds.has(it.id));
+  const remaining = items.filter(it => !checkedIds.has(it.id));
+  const groupItem = { id: nextId++, type: "group", name };
+  items = [...remaining, groupItem, ...selected];
+  checkedIds.clear();
+  saveItems(items); render();
+  closeModal("modalCreateGroup");
+});
+
+/* ========================================================================
+   GRUBA EKLE
+   ======================================================================== */
+document.getElementById("btnAddToGroup").addEventListener("click", () => {
+  if (checkedIds.size === 0) { showToast("Önce hesap seçin (kutucuklar)."); return; }
+  const groups = items.filter(it => it.type === "group");
+  if (groups.length === 0) { showToast("Henüz bir grup yok. Önce 'Grup Oluştur' yapın."); return; }
+
+  const listEl = document.getElementById("groupPickList");
+  listEl.innerHTML = "";
+  groups.forEach((g, idx) => {
+    const row = document.createElement("label");
+    row.className = "group-pick-item";
+    row.innerHTML = `<input type="radio" name="groupPick" value="${g.id}" ${idx === 0 ? "checked" : ""}> ${g.name}`;
+    listEl.appendChild(row);
+  });
+  openModal("modalPickGroup");
+});
+document.getElementById("confirmPickGroup").addEventListener("click", () => {
+  const picked = document.querySelector('input[name="groupPick"]:checked');
+  if (!picked) { showToast("Lütfen bir grup seçin."); return; }
+  const groupId = parseInt(picked.value, 10);
+
+  const selectedIds = new Set(checkedIds);
+  const selectedItems = items.filter(it => selectedIds.has(it.id) && it.id !== groupId);
+  const remaining = items.filter(it => !selectedIds.has(it.id) || it.id === groupId);
+
+  const insertIdx = remaining.findIndex(it => it.id === groupId);
+  let endIdx = insertIdx + 1;
+  while (endIdx < remaining.length && remaining[endIdx].type === "account") endIdx++;
+
+  items = [...remaining.slice(0, endIdx), ...selectedItems, ...remaining.slice(endIdx)];
+  checkedIds.clear();
+  saveItems(items); render();
+  closeModal("modalPickGroup");
+});
+
+/* ========================================================================
+   NOTLAR
+   ======================================================================== */
+function openNoteModal(item, field, label) {
+  noteTarget = { itemId: item.id, field };
+  document.getElementById("noteModalTitle").textContent = label + " Notu";
+  document.getElementById("noteText").value = (item.notes && item.notes[field]) || "";
+  openModal("modalNote");
+}
+document.getElementById("confirmNote").addEventListener("click", () => {
+  if (!noteTarget) return;
+  const item = items.find(it => it.id === noteTarget.itemId);
+  if (item) {
+    if (!item.notes) item.notes = {};
+    item.notes[noteTarget.field] = document.getElementById("noteText").value.trim();
+    saveItems(items); render();
+  }
+  closeModal("modalNote");
+});
+document.getElementById("deleteNoteBtn").addEventListener("click", () => {
+  if (!noteTarget) return;
+  const item = items.find(it => it.id === noteTarget.itemId);
+  if (item && item.notes) {
+    item.notes[noteTarget.field] = "";
+    saveItems(items); render();
+  }
+  closeModal("modalNote");
+});
+
+/* ========================================================================
+   YAZDIR
+   ======================================================================== */
+document.getElementById("btnPrint").addEventListener("click", () => {
+  if (items.length === 0) { showToast("Yazdırılacak hesap yok."); return; }
+  if (!confirm("Yazdırma önizlemesi şifrelerinizi açık biçimde gösterecek. Devam edilsin mi?")) return;
+
+  let rows = "";
+  items.forEach(item => {
+    if (item.type === "group") {
+      rows += `<tr class="g"><td colspan="3">${escapeHtml(item.name)}</td></tr>`;
+    } else {
+      rows += `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.username||"")}</td><td>${escapeHtml(item.password||"")}</td></tr>`;
+    }
+  });
+  const dateStr = new Date().toLocaleString("tr-TR");
+  const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Şifre Listesi</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:24px;color:#222}
+    h1{font-size:20px;margin-bottom:4px} .tarih{color:#666;font-size:12px;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse} th,td{border:1px solid #ccc;padding:8px;text-align:left;font-size:13px;word-break:break-all}
+    th{background:#dfe6ec} tr.g td{background:#6c5ce7;color:white;font-weight:bold}
+  </style></head><body>
+  <h1>Şifre Listesi</h1><div class="tarih">Oluşturulma tarihi: ${dateStr}</div>
+  <table><tr><th>Hesap Adı</th><th>Kullanıcı Adı</th><th>Şifre</th></tr>${rows}</table>
+  </body></html>`;
+
+  const w = window.open("", "_blank");
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => w.print(), 300);
+});
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ========================================================================
+   AYARLAR (kullanıcı adı / şifre değiştir)
+   ======================================================================== */
+document.getElementById("btnSettings").addEventListener("click", async () => {
+  const creds = await loadCreds();
+  document.getElementById("settingsCurrentPw").value = "";
+  document.getElementById("settingsNewUser").value = creds.username;
+  document.getElementById("settingsNewPw").value = "";
+  document.getElementById("settingsNewPw2").value = "";
+  openModal("modalSettings");
+});
+document.getElementById("confirmSettings").addEventListener("click", async () => {
+  const creds = await loadCreds();
+  const curPw = document.getElementById("settingsCurrentPw").value;
+  const curHash = await sha256(curPw);
+  if (curHash !== creds.passwordHash) { showToast("Mevcut şifre yanlış."); return; }
+
+  const newUser = document.getElementById("settingsNewUser").value.trim();
+  const newPw = document.getElementById("settingsNewPw").value;
+  const newPw2 = document.getElementById("settingsNewPw2").value;
+  if (!newUser || !newPw) { showToast("Kullanıcı adı ve şifre boş olamaz."); return; }
+  if (newPw !== newPw2) { showToast("Yeni şifreler eşleşmiyor."); return; }
+
+  const newHash = await sha256(newPw);
+  saveCreds({ username: newUser, passwordHash: newHash });
+  showToast("Giriş bilgileri güncellendi.");
+  closeModal("modalSettings");
+});
+
+/* ========================================================================
+   İÇE / DIŞA AKTAR
+   ======================================================================== */
+document.getElementById("btnImportExport").addEventListener("click", () => {
+  document.getElementById("importAccountsFile").value = "";
+  document.getElementById("importCredsFile").value = "";
+  openModal("modalImportExport");
+});
+
+function downloadJson(filename, dataObj) {
+  const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("exportAccountsBtn").addEventListener("click", () => {
+  downloadJson("accounts.json", items);
+  showToast("accounts.json indirildi.");
+});
+document.getElementById("exportCredsBtn").addEventListener("click", async () => {
+  const creds = await loadCreds();
+  // .py/.exe sürümüyle aynı alan adlarını kullan (username / password_hash)
+  downloadJson("credentials.json", { username: creds.username, password_hash: creds.passwordHash });
+  showToast("credentials.json indirildi.");
+});
+
+document.getElementById("importAccountsFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!Array.isArray(parsed)) throw new Error("Geçersiz format");
+      // notes alanı yoksa (eski dosyalarda olmayabilir) boş obje ekle
+      parsed.forEach(it => { if (it.type === "account" && !it.notes) it.notes = {}; });
+      items = parsed;
+      ensureIds();
+      saveItems(items);
+      render();
+      showToast("Hesaplar başarıyla içe aktarıldı ✓");
+      closeModal("modalImportExport");
+    } catch (err) {
+      showToast("Dosya okunamadı: geçerli bir accounts.json değil.");
+    }
+  };
+  reader.readAsText(file, "utf-8");
+});
+
+document.getElementById("importCredsFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed.username || !parsed.password_hash) throw new Error("Geçersiz format");
+      saveCreds({ username: parsed.username, passwordHash: parsed.password_hash });
+      showToast("Giriş bilgileri başarıyla içe aktarıldı ✓");
+    } catch (err) {
+      showToast("Dosya okunamadı: geçerli bir credentials.json değil.");
+    }
+  };
+  reader.readAsText(file, "utf-8");
+});
+
+/* ========================================================================
+   SERVICE WORKER (çevrimdışı çalışma)
+   ======================================================================== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
